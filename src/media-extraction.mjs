@@ -25,6 +25,16 @@ export function draftFromText(text,sourceKind){
   // repeated printed brand directly beside a strength/ingredient line. No
   // medicine dictionary, spelling repair, patient-name or regimen inference.
   if(sourceKind==='printed_label'){
+    // Capture a literal per-capsule strength, never the package count or a dose.
+    const perCapsule = lines.filter(line => /^ในยาแคปซูลละ/u.test(line));
+    if (perCapsule.length && !lines.some(line => /^ความแรง\s*[:：]/u.test(line))) {
+      const matches = perCapsule.map(line => line.match(/^ในยาแคปซูลละ\s*([๐-๙0-9]+(?:[.][๐-๙0-9]+)?\s*มิลลิกรัม)$/u));
+      if (perCapsule.every(line => line.length <= 120) && matches.every(Boolean) && new Set(matches.map(match => match[1])).size === 1) {
+        fields.strength = {value: matches[0][1], evidence: perCapsule[0]};
+      } else {
+        issues.add('ambiguous');
+      }
+    }
     // A supplement product title is literal identity evidence even when no
     // ingredient strength is printed. Net weight is never a strength.
     const titles=lines.map(line=>({line,match:line.match(/^([A-Z][A-Za-z0-9®™ -]{2,79})\s+Dietary Supplement$/u)})).filter(x=>x.match);
