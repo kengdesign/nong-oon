@@ -20,7 +20,7 @@ async function task(action){if(busy)return;busy=true;root.setAttribute('aria-bus
   const controls=[...root.querySelectorAll('button,input,select,textarea')].map(el=>[el,el.disabled]);controls.forEach(([el])=>{el.disabled=true;});
   try{await action();}catch(error){feedback.textContent=error.message;}finally{busy=false;root.setAttribute('aria-busy','false');controls.forEach(([el,disabled])=>{if(el.isConnected)el.disabled=disabled;});}}
 function field(form,key,value){const label=node('label',words[key]),input=node(key==='instructions'?'textarea':'input',null,{name:key,...(key==='instructions'?{}:{type:['startDate','endDate'].includes(key)?'date':'text'}),...(key==='endDate'?{}:{required:''})});
-  input.value=Array.isArray(value)?value.join(','):value??'';if(value===null&&!['startDate','endDate'].includes(key))input.setAttribute('placeholder','ไม่พบในภาพ — กรอกจากข้อมูลที่คุณตรวจสอบแล้ว');if(!['times','weekdays','startDate','endDate'].includes(key))input.maxLength=key==='instructions'?240:120;
+  input.value=Array.isArray(value)?value.join(','):value??'';if(value===null&&!['startDate','endDate'].includes(key))input.setAttribute('placeholder','กรอกจากต้นฉบับที่คุณตรวจสอบแล้ว');if(!['times','weekdays','startDate','endDate'].includes(key))input.maxLength=key==='instructions'?240:120;
   label.append(input);form.append(label);return input;}
 async function render({automatic=false}={}){stopRefresh();if(!automatic)refreshCount=0;session=await api('/api/session');if(!session.authenticated){root.replaceChildren(card('เข้าใช้ก่อนตรวจร่าง',node('a','เข้าใช้ผ่าน LINE',{href:'/auth/login'})));return;}
   const data=await api('/api/patients');const own=data.patients.filter(p=>p.role==='owner');
@@ -52,7 +52,7 @@ function cancelJob(id){stopRefresh();
   root.replaceChildren(section);
 }
 async function openJob(id){stopRefresh();const path=base()+`/jobs/${encodeURIComponent(id)}`,view=await api(path);const container=card('ตรวจเทียบกับต้นฉบับ',button('กลับรายการ',render));root.replaceChildren(container);
-  container.append(node(view.sourceKind==='voice'?'audio':'img',null,view.sourceKind==='voice'?{src:path+'/source',controls:'',preload:'none'}:{src:path+'/source',alt:'ภาพต้นฉบับสำหรับตรวจข้อมูล'}));
+  container.append(node(view.sourceKind==='voice'?'audio':'img',null,view.sourceKind==='voice'?{src:path+'/source',controls:'',preload:'metadata'}:{src:path+'/source',alt:'ภาพต้นฉบับสำหรับตรวจข้อมูล'}));
   if(view.sourceKind==='voice'&&['propose_taken','read_status'].includes(view.draft.voiceIntent)){
     const taken=view.draft.voiceIntent==='propose_taken';
     container.append(card('ผลตรวจคำสั่งเสียง',node('p',taken?'ได้ยินคำสั่งว่าทานยาแล้ว กรุณาเลือกรอบที่ตรงกันและกดยืนยันด้วยตัวเอง':'ได้ยินคำถามว่าทานยาแล้วหรือยัง กรุณาดูประวัติการตอบรับที่บันทึกไว้'),node('p','เสียงนี้ยังไม่ได้บันทึกการทานยา และไม่ได้สร้างตารางใหม่'),node('a',taken?'เลือกรอบเพื่อยืนยันทานยา':'ดูประวัติการตอบรับ',{href:'/?patient='+encodeURIComponent(patientId)+'&tab='+(taken?'today':'history'),class:'button primary'})));
