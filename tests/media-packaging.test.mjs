@@ -34,3 +34,12 @@ test('reference evidence cannot override conflicting explicit labels or another 
  assert.equal(parse(evidence+'\nOTHERBRAND\nIngredient 40 mg\nOTHERBRAND\nIngredient 40 mg').fields.label.value,null);
  assert.notEqual(parse('Bestatln 20\nSimvastatin 20 mg').fields.label.value,'Bestatin 20');
 });
+
+test('Thai capsule wording preserves strength evidence and leaves regimen unknown',()=>{
+  const line='ในยาแคปซูลละ ๕๐๐ มิลลิกรัม';
+  const {fields}=parse(line+'\nบรรจุ 100 แคปซูล');
+  assert.deepEqual(fields.strength,{value:'๕๐๐ มิลลิกรัม',evidence:line});
+  for(const key of ['dose','times','label'])assert.equal(fields[key].value,null);
+  assert.equal(parse(line+'\nในยาแคปซูลละ 250 มิลลิกรัม').fields.strength.value,null);
+  assert.equal(parse(line,'voice').fields.strength.value,null);
+});
